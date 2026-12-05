@@ -23,7 +23,7 @@ impl Vec2 {
     pub fn scale(self, s: f32) -> Vec2 {
         Vec2::new(self.x * s, self.y * s)
     }
-    
+
     /// TUGAS 1 (Bab 3.2): Hitung hasil kali titik `u . v`.
     pub fn dot(self, other: Vec2) -> f32 {
         self.x * other.x + self.y * other.y
@@ -115,9 +115,33 @@ mod tests {
     fn test_trainer_los() {
         let t_pos = Vec2::new(100.0, 100.0);
         let t_dir = Vec2::new(-1.0, 0.0); // Menghadap kiri
-        assert!(trainer_can_see(t_pos, t_dir, Vec2::new(60.0, 100.0), 70.0, 60.0));
-        assert!(!trainer_can_see(t_pos, t_dir, Vec2::new(140.0, 100.0), 70.0, 60.0)); // Di belakang
-        assert!(!trainer_can_see(t_pos, t_dir, Vec2::new(20.0, 100.0), 70.0, 60.0)); // Terlalu jauh
-        assert!(!trainer_can_see(t_pos, t_dir, Vec2::new(100.0, 60.0), 70.0, 60.0)); // Di luar FOV
+        assert!(trainer_can_see(
+            t_pos,
+            t_dir,
+            Vec2::new(60.0, 100.0),
+            70.0,
+            60.0
+        ));
+        assert!(!trainer_can_see(
+            t_pos,
+            t_dir,
+            Vec2::new(140.0, 100.0),
+            70.0,
+            60.0
+        )); // Di belakang
+        assert!(!trainer_can_see(
+            t_pos,
+            t_dir,
+            Vec2::new(20.0, 100.0),
+            70.0,
+            60.0
+        )); // Terlalu jauh
+        assert!(!trainer_can_see(
+            t_pos,
+            t_dir,
+            Vec2::new(100.0, 60.0),
+            70.0,
+            60.0
+        )); // Di luar FOV
     }
 }
