@@ -65,6 +65,8 @@ const FARMER: [&str; 16] = [
     "...nnnn..nnnn...",
     "................",
 ];
+// Opsi 1: vektor arus parit (piksel per frame), mendorong ke kanan
+const WIND: Vec2 = Vec2 { x: 0.6, y: 0.0 };
 
 // Opsi 2: patroli dan pengejaran petani
 const START: Vec2 = Vec2 { x: 32.0, y: 112.0 };
@@ -161,13 +163,7 @@ impl GameEngine {
             self.player_vel = input.normalize().scale(1.5);
         }
 
-        // Opsi 1: arus parit menambahkan perpindahan ke arah kanan.
-        let mut step = self.player_vel;
-        if tile == 3 {
-            step = step.add(WIND);
-        }
-        let mut next = self.player_pos.add(step);
-
+        let mut next = self.player_pos.add(self.player_vel);
         if self.hits_wall(next.x, self.player_pos.y) {
             self.player_vel = self.player_vel.slide_along_wall(Vec2::new(1.0, 0.0));
             next.x = self.player_pos.x;
