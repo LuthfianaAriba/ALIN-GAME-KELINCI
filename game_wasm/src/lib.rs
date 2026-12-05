@@ -25,6 +25,19 @@ const MAP: [[u8; 15]; 10] = [
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
 ];
 
+// Sprite 16x16 digambar sebagai teks (Opsi 4)
+const RABBIT: [&str; 16] = [
+    "....ww....ww....", "...wppw..wppw...", "...wppw..wppw...", "...wppw..wppw...",
+    "....wwwwwwww....", "...wwwwwwwwww...", "..wwkwwwwwwkww..", "..wwwwwppwwwww..",
+    "...wwwwwwwwww...", "....wwwwwwww....", "...wwwwwwwwww...", "..wwwwwwwwwwww..",
+    "..wwwwwwwwwwww..", "...wwwwwwwwww...", "...www....www...", "................",
+];
+const FARMER: [&str; 16] = [
+    "......yyyy......", ".....yyyyyy.....", "..yyyyyyyyyyyy..", "....ssssssss....",
+    "....sksssskS....", "....ssssssss....", ".....ssrrss.....", "...bbbbbbbbbb...",
+    "..bbbbbbbbbbbb..", ".ss.bbbbbbbb.ss.", ".ss.bbbbbbbb.ss.", "....bbbbbbbb....",
+    "....bbb..bbb....", "....bbb..bbb....", "...nnnn..nnnn...", "................",
+];
 // Opsi 1: vektor arus parit (piksel per frame), mendorong ke kanan
 const WIND: Vec2 = Vec2 { x: 0.6, y: 0.0 };
 
@@ -242,8 +255,36 @@ impl GameEngine {
             }
         }
     }
+    fn draw_sprite(&mut self, at: Vec2, sprite: &[&str; 16]) {
+        for (dy, row) in sprite.iter().enumerate() {
+            for (dx, ch) in row.bytes().enumerate() {
+                let c = match ch {
+                    b'w' => [250, 250, 250, 255],
+                    b'p' => [245, 150, 175, 255],
+                    b'k' | b'S' => [30, 30, 40, 255],
+                    b'y' => [225, 190, 80, 255],
+                    b's' => [240, 195, 150, 255],
+                    b'r' => [170, 60, 60, 255],
+                    b'b' => [50, 90, 200, 255],
+                    b'n' => [100, 65, 40, 255],
+                    _ => continue,
+                };
+                self.draw_rect(at.x as i32 + dx as i32, at.y as i32 + dy as i32, 1, 1, c);
+            }
+        }
+    }
 
-    fn render(&mut self) {
+    /// Opsi 4: gambar vektor dari titik `from` sepanjang `v`.
+    fn draw_vector(&mut self, from: Vec2, v: Vec2, rgba: [u8; 4]) {
+        let n = v.norm() as i32;
+        let unit = v.normalize();
+        for t in 0..=n {
+            let p = from.add(unit.scale(t as f32));
+            self.draw_rect(p.x as i32, p.y as i32, 1, 1, rgba);
+        }
+    }
+
+        fn render(&mut self) {
         for ty in 0..10 {
             for tx in 0..15 {
                 let c = match MAP[ty][tx] {
@@ -255,22 +296,25 @@ impl GameEngine {
                 self.draw_rect(tx as i32 * 16, ty as i32 * 16, 16, 16, c);
             }
         }
+        let center = Vec2::new(8.0, 8.0);
         let (tx, ty) = (self.trainer_pos.x as i32, self.trainer_pos.y as i32);
-        self.draw_rect(tx + 2, ty + 2, 12, 12, [40, 80, 220, 255]);
-        // Indikator arah hadap Trainer
-        let face_x = tx + 7 + (self.trainer_dir.x * 4.0) as i32;
-        let face_y = ty + 7 + (self.trainer_dir.y * 4.0) as i32;
-        self.draw_rect(face_x, face_y, 2, 2, [255, 235, 120, 255]);
+        self.draw_sprite(self.trainer_pos, &FARMER);
+        // Opsi 4: garis arah pandang Trainer
+        self.draw_vector(
+            self.trainer_pos.add(center),
+            self.trainer_dir.scale(20.0),
+            [255, 235, 120, 255],
+        );
 
         if self.spotted {
             self.draw_rect(tx + 6, ty - 12, 4, 8, [255, 50, 50, 255]);
             self.draw_rect(tx + 6, ty - 2, 4, 2, [255, 50, 50, 255]);
         }
-        self.draw_rect(
-            self.player_pos.x as i32 + 2,
-            self.player_pos.y as i32 + 2,
-            12,
-            12,
+        self.draw_sprite(self.player_pos, &RABBIT);
+        // Opsi 4: garis kecepatan kelinci
+        self.draw_vector(
+            self.player_pos.add(center),
+            self.player_vel.scale(10.0),
             [225, 55, 55, 255],
         );
     }
