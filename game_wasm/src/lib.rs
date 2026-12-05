@@ -25,6 +25,14 @@ const MAP: [[u8; 15]; 10] = [
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
 ];
 
+// Opsi 2: patroli dan pengejaran petani
+const START: Vec2 = Vec2 { x: 32.0, y: 112.0 };
+const PATROL_P1: Vec2 = Vec2 { x: 128.0, y: 96.0 };
+const PATROL_P2: Vec2 = Vec2 { x: 192.0, y: 96.0 };
+const PATROL_SPEED: f32 = 0.5;
+const CHASE_SPEED: f32 = 0.9;
+const CHASE_MEMORY: u32 = 90;
+
 #[allow(dead_code)]
 #[derive(Serialize, Deserialize)]
 pub struct SaveState {
@@ -41,6 +49,9 @@ pub struct GameEngine {
     trainer_pos: Vec2,
     trainer_dir: Vec2,
     spotted: bool,
+    patrol_target: Vec2,
+    alert: u32,
+    trail: Vec<Vec2>,
     input_mask: u8,
 }
 
@@ -52,9 +63,12 @@ impl GameEngine {
             buffer: vec![0; WIDTH * HEIGHT * 4],
             player_pos: Vec2::new(pos_x, pos_y),
             player_vel: Vec2::new(0.0, 0.0),
-            trainer_pos: Vec2::new(176.0, 96.0),
+            trainer_pos: PATROL_P2,
             trainer_dir: Vec2::new(-1.0, 0.0),
             spotted: false,
+            patrol_target: PATROL_P1,
+            alert: 0,
+            trail: Vec::new(),
             input_mask: 0,
         };
         engine.render();
@@ -124,7 +138,67 @@ impl GameEngine {
             72.0,
             60.0,
         );
+
+        self.move_farmer();
+        if self.trainer_pos.sub(self.player_pos).norm() < 10.0 {
+            self.reset_positions();
+        }
+
         self.render();
+    }
+
+        fn move_farmer(&mut self) {
+        if self.spotted {
+            self.alert = CHASE_MEMORY;
+        }
+        if self.alert > 0 {
+            self.alert -= 1;
+            self.chase();
+        } else if let Some(back) = self.trail.pop() {
+            self.trainer_dir = back.sub(self.trainer_pos).normalize();
+            self.trainer_pos = back;
+        } else {
+            self.patrol();
+        }
+    }
+
+    fn chase(&mut self) {
+        let d = self.player_pos.sub(self.trainer_pos);
+        self.trainer_dir = d.normalize();
+        let step = self.trainer_dir.scale(CHASE_SPEED);
+        self.trail.push(self.trainer_pos);
+        if !self.hits_wall(self.trainer_pos.x + step.x, self.trainer_pos.y) {
+            self.trainer_pos.x += step.x;
+        }
+        if !self.hits_wall(self.trainer_pos.x, self.trainer_pos.y + step.y) {
+            self.trainer_pos.y += step.y;
+        }
+    }
+
+    fn patrol(&mut self) {
+        let d = self.patrol_target.sub(self.trainer_pos);
+        if d.norm() <= PATROL_SPEED {
+            self.trainer_pos = self.patrol_target;
+            self.patrol_target = if self.patrol_target == PATROL_P1 {
+                PATROL_P2
+            } else {
+                PATROL_P1
+            };
+            return;
+        }
+        self.trainer_dir = d.normalize();
+        self.trainer_pos = self.trainer_pos.add(self.trainer_dir.scale(PATROL_SPEED));
+    }
+
+    fn reset_positions(&mut self) {
+        self.player_pos = START;
+        self.player_vel = Vec2::new(0.0, 0.0);
+        self.trainer_pos = PATROL_P2;
+        self.trainer_dir = Vec2::new(-1.0, 0.0);
+        self.patrol_target = PATROL_P1;
+        self.spotted = false;
+        self.alert = 0;
+        self.trail.clear();
     }
 
     fn tile_at(&self, px: f32, py: f32) -> u8 {
