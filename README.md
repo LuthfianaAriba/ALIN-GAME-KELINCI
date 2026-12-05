@@ -168,3 +168,19 @@ Unggah hasil pekerjaanmu pada penugasan di **Microsoft Teams** dengan menyertaka
 2. **Berkas `server/game.db`** hasil pengujianmu sendiri di dalam paket pengumpulan (berisi minimal satu akun dengan nama atau NIM-mu, serta kolom baru hasil migrasi SQLite). *(Catatan: apabila kamu juga meng-commit ke Git pribadi, file `.db` ada di `.gitignore`, sehingga perlu ditambahkan eksplisit dengan `git add -f server/game.db`.)*
 3. **Penjelasan singkat (3-5 kalimat)** di bagian bawah `README.md` (dan pada Isian 5.1 di Jobsheet) mengenai **modifikasi vektor** yang kamu buat.
 4. **Berkas [`docs/JOBSHEET_BAB3_VECTOR_VALLEY.docx`](docs/JOBSHEET_BAB3_VECTOR_VALLEY.docx)** yang telah diisi lengkap (potongan kode, tangkapan layar yang menunjukkan terminal, peramban, dan isi `game.db`, serta jawaban analisis).
+
+## 8. Modifikasi Vektor: Game Petani dan Kelinci
+
+Kelompok 2D/3: Ghevira Alviani Kamila (251524103), Kayla Mutiara Budiman (251524108), Luthfiana Ariba Kusna (251524110).
+
+### Opsi 1: Parit Berarus (Ghevira)
+
+Pada tile 3, kelinci mendapat vektor dorong konstan w = (0,6; 0). Perpindahan kelinci dihitung dengan penjumlahan vektor u + w, dengan u sebagai kecepatan dari input. Saat diam di parit, kelinci terdorong ke kanan. Saat melawan arus, lajunya menjadi 1,5 - 0,6 = 0,9 piksel per frame.
+
+### Opsi 2: Petani Patroli (Kayla)
+
+Petani berpatroli antara titik (128, 96) dan (192, 96) dengan arah d / ||d||, dengan d = target - posisi. Jika kelinci terlihat, d menjadi posisi kelinci dikurangi posisi petani sehingga petani mengejar. Setelah kehilangan pandangan selama 90 frame, petani kembali lewat jejaknya dan melanjutkan patroli. Jika jarak keduanya kurang dari 10 piksel, kelinci tertangkap dan posisi diulang.
+
+### Opsi 4: Sprite dan Visualisasi Vektor (Luthfiana)
+
+Kotak warna diganti dengan sprite 16x16 berbentuk kelinci dan petani. Arah hadap petani dan kecepatan kelinci digambar sebagai garis vektor langsung di framebuffer. Titik-titik garis dihitung dengan asal + t × satuan(v), dengan t dari 0 sampai panjang garis. Garis ikut berubah arah setiap kali vektornya berubah.
