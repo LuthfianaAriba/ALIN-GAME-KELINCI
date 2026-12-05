@@ -36,7 +36,11 @@ impl Vec2 {
 
     /// TUGAS 3 (Bab 3.2): Normalisasi vektor (kembalikan `(0, 0)` jika normanya kurang dari `1e-6`).
     pub fn normalize(self) -> Vec2 {
-        todo!("Implementasikan v / ||v||")
+        let n: f32 = self.norm();
+        if n < 1e-6 {
+            return Vec2::new(0.0, 0.0);
+        }
+        self.scale(1.0 / n)
     }
 
     /// TUGAS 4 (Bab 3.3): Proyeksikan vektor `u` (`self`) secara ortogonal pada vektor `a`.
@@ -57,14 +61,22 @@ impl Vec2 {
 /// Kembalikan `true` jika jarak ke pemain tidak melebihi `range` dan sudut antara arah
 /// hadap Trainer dan arah ke pemain tidak melebihi `fov_degrees / 2`.
 pub fn trainer_can_see(
-    _trainer_pos: Vec2,
-    _trainer_dir: Vec2,
-    _player_pos: Vec2,
-    _range: f32,
-    _fov_degrees: f32,
+    trainer_pos: Vec2,
+    trainer_dir: Vec2,
+    player_pos: Vec2,
+    range: f32,
+    fov_degrees: f32,
 ) -> bool {
-    let _ = PI; // Gunakan (fov_degrees * 0.5 * PI / 180.0).cos()
-    todo!("Implementasikan deteksi jarak (Norm) dan sudut pandang (Dot Product)")
+    let to_player: Vec2 = player_pos.sub(trainer_pos); // d = p_player - p_npc
+    let distance = to_player.norm();
+    if distance > range {
+        return false;
+    }
+    if distance < 1e-6 {
+        return true; // pemain berada tepat di posisi Trainer
+    }
+    let cos_theta = trainer_dir.normalize().dot(to_player.normalize());
+    cos_theta >= (fov_degrees * 0.5 * PI / 180.0).cos()
 }
 
 // ==========================================
