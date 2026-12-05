@@ -11,32 +11,59 @@ const BTN_DOWN: u8 = 1 << 1;
 const BTN_LEFT: u8 = 1 << 2;
 const BTN_RIGHT: u8 = 1 << 3;
 
-// 0 = Rumput, 1 = Dinding, 2 = Lantai Es
+// 0 = Rumput, 1 = Dinding, 2 = Lantai Es, 3 = Parit Berarus
 const MAP: [[u8; 15]; 10] = [
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
     [1, 0, 0, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 1],
     [1, 0, 0, 2, 2, 2, 2, 2, 0, 0, 1, 1, 0, 0, 1],
     [1, 0, 0, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 1, 1, 0, 3, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
 ];
 
+// Opsi 1: vektor arus parit, mendorong ke kanan
+const WIND: Vec2 = Vec2 { x: 0.6, y: 0.0 };
+
 // Sprite 16x16 digambar sebagai teks (Opsi 4)
 const RABBIT: [&str; 16] = [
-    "....ww....ww....", "...wppw..wppw...", "...wppw..wppw...", "...wppw..wppw...",
-    "....wwwwwwww....", "...wwwwwwwwww...", "..wwkwwwwwwkww..", "..wwwwwppwwwww..",
-    "...wwwwwwwwww...", "....wwwwwwww....", "...wwwwwwwwww...", "..wwwwwwwwwwww..",
-    "..wwwwwwwwwwww..", "...wwwwwwwwww...", "...www....www...", "................",
+    "....ww....ww....",
+    "...wppw..wppw...",
+    "...wppw..wppw...",
+    "...wppw..wppw...",
+    "....wwwwwwww....",
+    "...wwwwwwwwww...",
+    "..wwkwwwwwwkww..",
+    "..wwwwwppwwwww..",
+    "...wwwwwwwwww...",
+    "....wwwwwwww....",
+    "...wwwwwwwwww...",
+    "..wwwwwwwwwwww..",
+    "..wwwwwwwwwwww..",
+    "...wwwwwwwwww...",
+    "...www....www...",
+    "................",
 ];
 const FARMER: [&str; 16] = [
-    "......yyyy......", ".....yyyyyy.....", "..yyyyyyyyyyyy..", "....ssssssss....",
-    "....sksssskS....", "....ssssssss....", ".....ssrrss.....", "...bbbbbbbbbb...",
-    "..bbbbbbbbbbbb..", ".ss.bbbbbbbb.ss.", ".ss.bbbbbbbb.ss.", "....bbbbbbbb....",
-    "....bbb..bbb....", "....bbb..bbb....", "...nnnn..nnnn...", "................",
+    "......yyyy......",
+    ".....yyyyyy.....",
+    "..yyyyyyyyyyyy..",
+    "....ssssssss....",
+    "....sksssskS....",
+    "....ssssssss....",
+    ".....ssrrss.....",
+    "...bbbbbbbbbb...",
+    "..bbbbbbbbbbbb..",
+    ".ss.bbbbbbbb.ss.",
+    ".ss.bbbbbbbb.ss.",
+    "....bbbbbbbb....",
+    "....bbb..bbb....",
+    "....bbb..bbb....",
+    "...nnnn..nnnn...",
+    "................",
 ];
 
 // Opsi 2: patroli dan pengejaran petani
@@ -134,7 +161,13 @@ impl GameEngine {
             self.player_vel = input.normalize().scale(1.5);
         }
 
-        let mut next = self.player_pos.add(self.player_vel);
+        // Opsi 1: arus parit menambahkan perpindahan ke arah kanan.
+        let mut step = self.player_vel;
+        if tile == 3 {
+            step = step.add(WIND);
+        }
+        let mut next = self.player_pos.add(step);
+
         if self.hits_wall(next.x, self.player_pos.y) {
             self.player_vel = self.player_vel.slide_along_wall(Vec2::new(1.0, 0.0));
             next.x = self.player_pos.x;
@@ -161,7 +194,7 @@ impl GameEngine {
         self.render();
     }
 
-        fn move_farmer(&mut self) {
+    fn move_farmer(&mut self) {
         if self.spotted {
             self.alert = CHASE_MEMORY;
         }
@@ -276,12 +309,13 @@ impl GameEngine {
         }
     }
 
-        fn render(&mut self) {
+    fn render(&mut self) {
         for ty in 0..10 {
             for tx in 0..15 {
                 let c = match MAP[ty][tx] {
                     1 => [45, 90, 55, 255],
                     2 => [165, 225, 250, 255],
+                    3 => [60, 120, 200, 255],
                     _ => [130, 200, 100, 255],
                 };
                 self.draw_rect(tx as i32 * 16, ty as i32 * 16, 16, 16, c);
